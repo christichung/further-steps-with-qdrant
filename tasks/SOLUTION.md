@@ -1,19 +1,22 @@
 ### Observed values 
 
+Output of `uv run python task_3.py`:
+
 ```
-stdout of the solution script for the task
+Status: green
+Points: 411120
+Indexed vectors: 411120
+Quantization: scalar=ScalarQuantizationConfig(type=<ScalarType.INT8: 'int8'>, quantile=0.99, always_ram=False)
+rescore=True: precision@10=0.9970, time=4.63 ms
+rescore=False: precision@10=0.8370, time=5.20 ms
 ```
 
 ### Reflection
 
-Which patterns are present? How can they be explained? Describe your findings in detail here.
+The collection contains 411,120 points, all of them indexed, with green status and with scalar quantization. I ran the exact search once per query to get the ground truth results for each query. 
 
-A good reflection:
+Rescoring gave much higher precision: 0.997 compared with 0.837, an improvement of 0.16. rescore=True was also 0.57 ms (about 11%) faster, likely due to noise because it was the first configuration that ran. When I switched the order, rescoring ran for longer (8.71 ms vs. 6.07)
 
-* **Describes the setup.** Collection size, status and indexed vector count, whether quantization was configured, how warm-up and repeated passes were done, and anything you changed from the defaults.
-* **Explains each pattern, not just restates it.** For example: why precision saturates, or why a speed-up is smaller than the algorithmic difference would suggest.
-* **Gives counts alongside ratios.** A precision@10 of 0.998 over 100 queries means 2 missed neighbours out of 1,000.
-* **Stays within what was measured.** "`hnsw_ef=50` was the lowest *tested* value that reached 1.0"; results hold for `k=10`, this collection and these 100 queries.
-* **Treats small or surprising differences with care.** A gap of a fraction of a millisecond, or a result in the opposite direction to what you'd expect, is more likely noise or run order than a real effect. Say so, or rerun to check.
-* **Compares like with like.** Only compare timings across tasks if they were measured the same way.
-* **Ends with a takeaway.** Which setting you would choose, and why.
+Memory usage: the original vectors take about 2.5 GB (411,120 papers × 1,536 cardinality × 4 bytes). For the quantized database, the compressed vectors uses 1 byte per dimension, so they take about 0.63 GB. However, Qdrant keeps both, which brings the total to about 3.2 GB.
+
+I would use rescore=True, because it was much more precise with almost no time difference.
